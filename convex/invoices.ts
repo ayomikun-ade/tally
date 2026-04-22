@@ -79,6 +79,13 @@ export const getInvoiceByInvoiceId = query({
 export const markAsPaid = mutation({
   args: { invoiceId: v.id("invoices") },
   handler: async (ctx, args) => {
+    const invoice = await ctx.db.get(args.invoiceId);
+    if (!invoice) throw new Error("Invoice not found");
+    if (invoice.status !== "pending") {
+      throw new Error(
+        `Only pending invoices can be marked as paid (current status: ${invoice.status})`
+      );
+    }
     await ctx.db.patch(args.invoiceId, { status: "paid" });
   },
 });
@@ -86,6 +93,16 @@ export const markAsPaid = mutation({
 export const updateInvoice = mutation({
   args: { invoiceId: v.id("invoices"), updatedFields: invoicePayload },
   handler: async (ctx, args) => {
+    const existing = await ctx.db.get(args.invoiceId);
+    if (!existing) throw new Error("Invoice not found");
+    const from = existing.status;
+    const to = args.updatedFields.status;
+    if (from === "paid" && to !== "paid") {
+      throw new Error("Paid invoices cannot be reverted to another status");
+    }
+    if (from === "draft" && to === "paid") {
+      throw new Error("Drafts must be sent before they can be marked as paid");
+    }
     await ctx.db.patch(args.invoiceId, args.updatedFields);
   },
 });

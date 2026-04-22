@@ -74,14 +74,24 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const handleDelete = async () => {
-    await deleteInvoice({ invoiceId: invoice._id });
-    toast.success("Invoice deleted");
-    router.push("/invoices");
+    try {
+      await deleteInvoice({ invoiceId: invoice._id });
+      toast.success("Invoice deleted");
+      router.push("/invoices");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete invoice");
+    }
   };
 
   const handleMarkAsPaid = async () => {
-    await markAsPaid({ invoiceId: invoice._id });
-    toast.success("Invoice marked as paid");
+    try {
+      await markAsPaid({ invoiceId: invoice._id });
+      toast.success("Invoice marked as paid");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to mark as paid";
+      toast.error(message);
+    }
   };
 
   return (
