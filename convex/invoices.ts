@@ -1,45 +1,66 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { address, invoiceItem, invoiceStatus } from "./schema";
 
-// Schema for an invoice item
-const invoiceItem = v.object({
-  name: v.string(),
-  quantity: v.number(),
-  price: v.number(),
-  total: v.number(),
-});
-
-// Schema for an invoice
-const invoiceSchema = v.object({
+const invoicePayload = v.object({
   clientName: v.string(),
   clientEmail: v.string(),
-  senderAddress: v.string(),
-  clientAddress: v.string(),
-  paymentDue: v.string(), // Date string
-  paymentTerms: v.number(), // e.g., 30 for Net 30
-  status: v.union(v.literal("pending"), v.literal("paid"), v.literal("draft")),
+  senderAddress: address,
+  clientAddress: address,
+  issueDate: v.string(),
+  paymentDue: v.string(),
+  paymentTerms: v.number(),
+  status: invoiceStatus,
   description: v.string(),
   items: v.array(invoiceItem),
   total: v.number(),
 });
 
-// Create Invoice
+const ID_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function generateInvoiceId() {
+  const l1 = ID_LETTERS[Math.floor(Math.random() * 26)];
+  const l2 = ID_LETTERS[Math.floor(Math.random() * 26)];
+  const digits = Math.floor(1000 + Math.random() * 9000).toString();
+  return `${l1}${l2}${digits}`;
+}
+
 export const createInvoice = mutation({
-  args: invoiceSchema,
+  args: invoicePayload,
   handler: async (ctx, args) => {
-    const invoiceId = await ctx.db.insert("invoices", args);
-    return invoiceId;
+    let invoiceId = generateInvoiceId();
+    // Retry on the rare collision (~0.015% per attempt at zero rows).
+    for (let i = 0; i < 5; i++) {
+      const existing = await ctx.db
+        .query("invoices")
+        .withIndex("by_invoice_id", (q) => q.eq("invoiceId", invoiceId))
+        .unique();
+      if (!existing) break;
+      invoiceId = generateInvoiceId();
+    }
+    return await ctx.db.insert("invoices", {
+      ...args,
+      invoiceId,
+      createdAt: Date.now(),
+    });
   },
 });
 
-// Get all Invoices
 export const getInvoices = query({
-  handler: async (ctx) => {
-    return await ctx.db.query("invoices").collect();
+  args: {
+    status: v.optional(invoiceStatus),
+  },
+  handler: async (ctx, args) => {
+    const rows = args.status
+      ? await ctx.db
+          .query("invoices")
+          .withIndex("by_status", (q) => q.eq("status", args.status!))
+          .collect()
+      : await ctx.db.query("invoices").collect();
+    return rows.sort((a, b) => b.createdAt - a.createdAt);
   },
 });
 
-// Get Invoice by ID
 export const getInvoiceById = query({
   args: { invoiceId: v.id("invoices") },
   handler: async (ctx, args) => {
@@ -47,15 +68,13 @@ export const getInvoiceById = query({
   },
 });
 
-// Update Invoice
 export const updateInvoice = mutation({
-  args: { invoiceId: v.id("invoices"), updatedFields: invoiceSchema },
+  args: { invoiceId: v.id("invoices"), updatedFields: invoicePayload },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.invoiceId, args.updatedFields);
   },
 });
 
-// Delete Invoice
 export const deleteInvoice = mutation({
   args: { invoiceId: v.id("invoices") },
   handler: async (ctx, args) => {

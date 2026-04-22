@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# design references
+/design
+
+MEMORY.md
+PRODUCT.md

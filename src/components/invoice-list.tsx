@@ -22,7 +22,7 @@ import AppSidebar from "./sidebar";
 import { Plus } from "lucide-react";
 
 export function InvoiceList() {
-  const invoices = useQuery(api.invoices.getInvoices);
+  const invoices = useQuery(api.invoices.getInvoices, {});
   const deleteInvoice = useMutation(api.invoices.deleteInvoice);
 
   const [showForm, setShowForm] = useState(false);
