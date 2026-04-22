@@ -5,7 +5,8 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Button } from "./ui/button";
 import { InvoiceCard } from "./invoice-card";
-import { Invoice, InvoiceForm, InvoiceStatus } from "./invoice-form";
+import { Invoice, InvoiceStatus } from "./invoice-form";
+import { InvoiceFormSheet } from "./invoice-form-sheet";
 import AppSidebar from "./sidebar";
 import { Plus } from "lucide-react";
 import { StatusFilter } from "./status-filter";
@@ -19,10 +20,6 @@ export function InvoiceList() {
   });
 
   const [showForm, setShowForm] = useState(false);
-
-  if (showForm) {
-    return <InvoiceForm onClose={() => setShowForm(false)} />;
-  }
 
   const count = invoices?.length ?? 0;
   const isFiltered = selectedStatuses.length > 0;
@@ -73,6 +70,7 @@ export function InvoiceList() {
           </div>
         )}
       </div>
+      <InvoiceFormSheet open={showForm} onOpenChange={setShowForm} />
     </section>
   );
 }

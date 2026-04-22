@@ -8,7 +8,7 @@ import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import type { Invoice } from "./invoice-form";
-import { InvoiceForm } from "./invoice-form";
+import { InvoiceFormSheet } from "./invoice-form-sheet";
 import { StatusBadge } from "./status-badge";
 import { Button } from "./ui/button";
 import {
@@ -83,12 +83,6 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
     await markAsPaid({ invoiceId: invoice._id });
     toast.success("Invoice marked as paid");
   };
-
-  if (isEditing) {
-    return (
-      <InvoiceForm invoice={invoice} onClose={() => setIsEditing(false)} />
-    );
-  }
 
   return (
     <div className="flex flex-col px-6 md:px-12 py-8 md:py-16 max-w-182.5 w-full mx-auto pb-32 md:pb-16">
@@ -221,6 +215,12 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
           <Button onClick={handleMarkAsPaid}>Mark as Paid</Button>
         )}
       </div>
+
+      <InvoiceFormSheet
+        open={isEditing}
+        onOpenChange={setIsEditing}
+        invoice={invoice}
+      />
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent className="bg-white dark:bg-brand-3 border-none p-8">

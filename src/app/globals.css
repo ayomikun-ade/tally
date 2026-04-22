@@ -196,3 +196,23 @@
     cursor: pointer;
   }
 }
+
+@utility scrollbar-brand {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-7) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--brand-7);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--brand-1);
+  }
+}

@@ -6,15 +6,9 @@ import { api } from "../../convex/_generated/api";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
 import { toast } from "sonner";
 import type { Id } from "../../convex/_generated/dataModel";
+import { Trash2 } from "lucide-react";
 
 export type Address = {
   street: string;
@@ -50,11 +44,45 @@ export type Invoice = {
   createdAt: number;
 };
 
-const emptyAddress: Address = { street: "", city: "", postCode: "", country: "" };
+const emptyAddress: Address = {
+  street: "",
+  city: "",
+  postCode: "",
+  country: "",
+};
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type Errors = Record<string, string>;
 
 interface InvoiceFormProps {
   invoice?: Invoice;
   onClose: () => void;
+}
+
+function FieldLabel({
+  htmlFor,
+  children,
+  error,
+}: {
+  htmlFor: string;
+  children: React.ReactNode;
+  error?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between mb-2">
+      <Label
+        htmlFor={htmlFor}
+        className={
+          error
+            ? "text-brand-9"
+            : "text-brand-7 dark:text-brand-5 font-medium"
+        }
+      >
+        {children}
+      </Label>
+      {error && <span className="text-xs text-brand-9">{error}</span>}
+    </div>
+  );
 }
 
 export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
@@ -72,18 +100,25 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
   const [issueDate, setIssueDate] = useState(invoice?.issueDate ?? "");
   const [paymentDue, setPaymentDue] = useState(invoice?.paymentDue ?? "");
   const [paymentTerms, setPaymentTerms] = useState(invoice?.paymentTerms ?? 30);
-  const [status, setStatus] = useState(invoice?.status ?? "pending");
   const [description, setDescription] = useState(invoice?.description ?? "");
   const [items, setItems] = useState<InvoiceItem[]>(
-    invoice?.items ?? [{ name: "", quantity: 0, price: 0, total: 0 }]
+    invoice?.items ?? [{ name: "", quantity: 1, price: 0, total: 0 }]
   );
+  const [errors, setErrors] = useState<Errors>({});
 
   const total = useMemo(
     () => items.reduce((sum, item) => sum + item.total, 0),
     [items]
   );
 
-  const handleItemChange = (index: number, field: keyof InvoiceItem, value: string | number) => {
+  const isEditingDraft = invoice?.status === "draft";
+  const isEditing = !!invoice;
+
+  const handleItemChange = (
+    index: number,
+    field: keyof InvoiceItem,
+    value: string | number
+  ) => {
     const newItems = [...items];
     const item = { ...newItems[index], [field]: value };
     item.total = item.quantity * item.price;
@@ -92,13 +127,37 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
   };
 
   const addItem = () =>
-    setItems([...items, { name: "", quantity: 0, price: 0, total: 0 }]);
+    setItems([...items, { name: "", quantity: 1, price: 0, total: 0 }]);
 
   const removeItem = (index: number) =>
     setItems(items.filter((_, i) => i !== index));
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if (!clientName.trim()) e.clientName = "can't be empty";
+    if (!clientEmail.trim()) e.clientEmail = "can't be empty";
+    else if (!emailRegex.test(clientEmail)) e.clientEmail = "invalid email";
+    if (!senderAddress.street.trim()) e["senderAddress.street"] = "can't be empty";
+    if (!senderAddress.city.trim()) e["senderAddress.city"] = "can't be empty";
+    if (!senderAddress.postCode.trim()) e["senderAddress.postCode"] = "can't be empty";
+    if (!senderAddress.country.trim()) e["senderAddress.country"] = "can't be empty";
+    if (!clientAddress.street.trim()) e["clientAddress.street"] = "can't be empty";
+    if (!clientAddress.city.trim()) e["clientAddress.city"] = "can't be empty";
+    if (!clientAddress.postCode.trim()) e["clientAddress.postCode"] = "can't be empty";
+    if (!clientAddress.country.trim()) e["clientAddress.country"] = "can't be empty";
+    if (!issueDate) e.issueDate = "can't be empty";
+    if (!paymentDue) e.paymentDue = "can't be empty";
+    if (!description.trim()) e.description = "can't be empty";
+    if (items.length === 0) e.items = "An item must be added";
+    items.forEach((item, i) => {
+      if (!item.name.trim()) e[`items.${i}.name`] = "can't be empty";
+      if (item.quantity <= 0) e[`items.${i}.quantity`] = "must be positive";
+      if (item.price < 0) e[`items.${i}.price`] = "must be positive";
+    });
+    return e;
+  };
+
+  const submit = async (status: InvoiceStatus) => {
     const payload = {
       clientName,
       clientEmail,
@@ -107,7 +166,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
       issueDate,
       paymentDue,
       paymentTerms,
-      status: status as "pending" | "paid" | "draft",
+      status,
       description,
       items,
       total,
@@ -121,7 +180,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
         toast.success("Invoice updated");
       } else {
         await createInvoice(payload);
-        toast.success("Invoice created");
+        toast.success(
+          status === "draft" ? "Draft saved" : "Invoice sent"
+        );
       }
       onClose();
     } catch (error) {
@@ -130,104 +191,181 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
     }
   };
 
+  const handleSaveDraft = () => {
+    setErrors({});
+    submit("draft");
+  };
+
+  const handleSendOrSaveChanges = async () => {
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length > 0) return;
+    // Editing draft → promote to pending. Editing pending/paid → preserve status.
+    const nextStatus: InvoiceStatus = isEditing
+      ? isEditingDraft
+        ? "pending"
+        : invoice!.status
+      : "pending";
+    submit(nextStatus);
+  };
+
   const renderAddress = (
-    label: string,
+    title: string,
     value: Address,
     setValue: (v: Address) => void,
-    prefix: string
+    prefix: "senderAddress" | "clientAddress"
   ) => (
-    <fieldset className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-      <legend className="text-brand-1 font-bold col-span-full mb-2">{label}</legend>
-      <div className="md:col-span-3">
-        <Label htmlFor={`${prefix}-street`}>Street Address</Label>
-        <Input
-          id={`${prefix}-street`}
-          value={value.street}
-          onChange={(e) => setValue({ ...value, street: e.target.value })}
-        />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-city`}>City</Label>
-        <Input
-          id={`${prefix}-city`}
-          value={value.city}
-          onChange={(e) => setValue({ ...value, city: e.target.value })}
-        />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-postCode`}>Post Code</Label>
-        <Input
-          id={`${prefix}-postCode`}
-          value={value.postCode}
-          onChange={(e) => setValue({ ...value, postCode: e.target.value })}
-        />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-country`}>Country</Label>
-        <Input
-          id={`${prefix}-country`}
-          value={value.country}
-          onChange={(e) => setValue({ ...value, country: e.target.value })}
-        />
+    <fieldset className="mb-6">
+      <legend className="text-brand-1 font-bold mb-4">{title}</legend>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:col-span-3">
+          <FieldLabel
+            htmlFor={`${prefix}.street`}
+            error={errors[`${prefix}.street`]}
+          >
+            Street Address
+          </FieldLabel>
+          <Input
+            id={`${prefix}.street`}
+            value={value.street}
+            onChange={(e) => setValue({ ...value, street: e.target.value })}
+            aria-invalid={!!errors[`${prefix}.street`]}
+          />
+        </div>
+        <div>
+          <FieldLabel
+            htmlFor={`${prefix}.city`}
+            error={errors[`${prefix}.city`]}
+          >
+            City
+          </FieldLabel>
+          <Input
+            id={`${prefix}.city`}
+            value={value.city}
+            onChange={(e) => setValue({ ...value, city: e.target.value })}
+            aria-invalid={!!errors[`${prefix}.city`]}
+          />
+        </div>
+        <div>
+          <FieldLabel
+            htmlFor={`${prefix}.postCode`}
+            error={errors[`${prefix}.postCode`]}
+          >
+            Post Code
+          </FieldLabel>
+          <Input
+            id={`${prefix}.postCode`}
+            value={value.postCode}
+            onChange={(e) => setValue({ ...value, postCode: e.target.value })}
+            aria-invalid={!!errors[`${prefix}.postCode`]}
+          />
+        </div>
+        <div>
+          <FieldLabel
+            htmlFor={`${prefix}.country`}
+            error={errors[`${prefix}.country`]}
+          >
+            Country
+          </FieldLabel>
+          <Input
+            id={`${prefix}.country`}
+            value={value.country}
+            onChange={(e) => setValue({ ...value, country: e.target.value })}
+            aria-invalid={!!errors[`${prefix}.country`]}
+          />
+        </div>
       </div>
     </fieldset>
   );
 
+  const hasItemErrors = items.some((_, i) =>
+    ["name", "quantity", "price"].some((k) => errors[`items.${i}.${k}`])
+  );
+  const showSummary =
+    Object.keys(errors).length > 0 &&
+    (hasItemErrors ||
+      Object.keys(errors).some((k) => !k.startsWith("items.")));
+
   return (
     <form
-      onSubmit={handleSubmit}
-      className="p-4 bg-white dark:bg-brand-3 rounded-lg shadow-md"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSendOrSaveChanges();
+      }}
+      noValidate
+      className="p-6 md:p-8 bg-white dark:bg-brand-12 rounded-lg"
     >
       <h2 className="text-2xl font-bold mb-6 text-black dark:text-white">
-        {invoice ? `Edit #${invoice.invoiceId}` : "New Invoice"}
+        {invoice ? (
+          <>
+            Edit <span className="text-brand-7">#</span>
+            {invoice.invoiceId}
+          </>
+        ) : (
+          "New Invoice"
+        )}
       </h2>
 
-      {renderAddress("Bill From", senderAddress, setSenderAddress, "sender")}
+      {renderAddress("Bill From", senderAddress, setSenderAddress, "senderAddress")}
 
-      <fieldset className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <legend className="text-brand-1 font-bold col-span-full mb-2">Bill To</legend>
-        <div className="md:col-span-2">
-          <Label htmlFor="clientName">Client&apos;s Name</Label>
-          <Input
-            id="clientName"
-            value={clientName}
-            onChange={(e) => setClientName(e.target.value)}
-          />
-        </div>
-        <div className="md:col-span-2">
-          <Label htmlFor="clientEmail">Client&apos;s Email</Label>
-          <Input
-            id="clientEmail"
-            type="email"
-            value={clientEmail}
-            onChange={(e) => setClientEmail(e.target.value)}
-          />
+      <fieldset className="mb-6">
+        <legend className="text-brand-1 font-bold mb-4">Bill To</legend>
+        <div className="grid grid-cols-1 gap-4">
+          <div>
+            <FieldLabel htmlFor="clientName" error={errors.clientName}>
+              Client&apos;s Name
+            </FieldLabel>
+            <Input
+              id="clientName"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              aria-invalid={!!errors.clientName}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="clientEmail" error={errors.clientEmail}>
+              Client&apos;s Email
+            </FieldLabel>
+            <Input
+              id="clientEmail"
+              type="email"
+              value={clientEmail}
+              onChange={(e) => setClientEmail(e.target.value)}
+              aria-invalid={!!errors.clientEmail}
+            />
+          </div>
         </div>
       </fieldset>
 
-      {renderAddress("Client Address", clientAddress, setClientAddress, "client")}
+      {renderAddress("Client Address", clientAddress, setClientAddress, "clientAddress")}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div>
-          <Label htmlFor="issueDate">Invoice Date</Label>
+          <FieldLabel htmlFor="issueDate" error={errors.issueDate}>
+            Invoice Date
+          </FieldLabel>
           <Input
             id="issueDate"
             type="date"
             value={issueDate}
             onChange={(e) => setIssueDate(e.target.value)}
+            aria-invalid={!!errors.issueDate}
           />
         </div>
         <div>
-          <Label htmlFor="paymentDue">Payment Due</Label>
+          <FieldLabel htmlFor="paymentDue" error={errors.paymentDue}>
+            Payment Due
+          </FieldLabel>
           <Input
             id="paymentDue"
             type="date"
             value={paymentDue}
             onChange={(e) => setPaymentDue(e.target.value)}
+            aria-invalid={!!errors.paymentDue}
           />
         </div>
         <div>
-          <Label htmlFor="paymentTerms">Payment Terms (Days)</Label>
+          <FieldLabel htmlFor="paymentTerms">Payment Terms (Days)</FieldLabel>
           <Input
             id="paymentTerms"
             type="number"
@@ -235,96 +373,126 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             onChange={(e) => setPaymentTerms(parseInt(e.target.value) || 0)}
           />
         </div>
-        <div>
-          <Label htmlFor="status">Status</Label>
-          <Select
-            value={status}
-            onValueChange={(value: "pending" | "paid" | "draft") =>
-              setStatus(value)
-            }
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-              <SelectItem value="draft">Draft</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
         <div className="md:col-span-2">
-          <Label htmlFor="description">Project Description</Label>
+          <FieldLabel htmlFor="description" error={errors.description}>
+            Project Description
+          </FieldLabel>
           <Input
             id="description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            aria-invalid={!!errors.description}
           />
         </div>
       </div>
 
-      <h3 className="text-xl font-bold mb-4 text-black dark:text-white">
-        Item List
-      </h3>
-      {items.map((item, index) => (
-        <div
-          key={index}
-          className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 items-end"
-        >
-          <div>
-            <Label htmlFor={`itemName-${index}`}>Item Name</Label>
-            <Input
-              id={`itemName-${index}`}
-              value={item.name}
-              onChange={(e) => handleItemChange(index, "name", e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor={`itemQuantity-${index}`}>Qty.</Label>
-            <Input
-              id={`itemQuantity-${index}`}
-              type="number"
-              value={item.quantity}
-              onChange={(e) =>
-                handleItemChange(index, "quantity", parseFloat(e.target.value) || 0)
-              }
-            />
-          </div>
-          <div>
-            <Label htmlFor={`itemPrice-${index}`}>Price</Label>
-            <Input
-              id={`itemPrice-${index}`}
-              type="number"
-              value={item.price}
-              onChange={(e) =>
-                handleItemChange(index, "price", parseFloat(e.target.value) || 0)
-              }
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <p className="text-black dark:text-white">
-              Total: £{item.total.toFixed(2)}
-            </p>
-            <Button
+      <h3 className="text-xl font-bold mb-4 text-brand-6">Item List</h3>
+      <div className="flex flex-col gap-6 mb-6">
+        {items.map((item, index) => (
+          <div
+            key={index}
+            className="grid grid-cols-[1fr_60px_100px_80px_auto] gap-4 items-end"
+          >
+            <div>
+              <FieldLabel
+                htmlFor={`itemName-${index}`}
+                error={errors[`items.${index}.name`]}
+              >
+                Item Name
+              </FieldLabel>
+              <Input
+                id={`itemName-${index}`}
+                value={item.name}
+                onChange={(e) =>
+                  handleItemChange(index, "name", e.target.value)
+                }
+                aria-invalid={!!errors[`items.${index}.name`]}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor={`itemQuantity-${index}`}>Qty.</FieldLabel>
+              <Input
+                id={`itemQuantity-${index}`}
+                type="number"
+                min="0"
+                value={item.quantity}
+                onChange={(e) =>
+                  handleItemChange(
+                    index,
+                    "quantity",
+                    parseFloat(e.target.value) || 0
+                  )
+                }
+                aria-invalid={!!errors[`items.${index}.quantity`]}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor={`itemPrice-${index}`}>Price</FieldLabel>
+              <Input
+                id={`itemPrice-${index}`}
+                type="number"
+                min="0"
+                step="0.01"
+                value={item.price}
+                onChange={(e) =>
+                  handleItemChange(
+                    index,
+                    "price",
+                    parseFloat(e.target.value) || 0
+                  )
+                }
+                aria-invalid={!!errors[`items.${index}.price`]}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor={`itemTotal-${index}`}>Total</FieldLabel>
+              <p
+                id={`itemTotal-${index}`}
+                className="h-9 flex items-center text-brand-6 dark:text-brand-5 font-bold"
+              >
+                {item.total.toFixed(2)}
+              </p>
+            </div>
+            <button
               type="button"
-              variant="destructive"
               onClick={() => removeItem(index)}
+              aria-label={`Remove ${item.name || "item"}`}
+              className="h-9 flex items-center justify-center text-brand-6 hover:text-brand-9 transition-colors"
             >
-              Remove
-            </Button>
+              <Trash2 className="w-4 h-4" />
+            </button>
           </div>
-        </div>
-      ))}
-      <Button type="button" onClick={addItem} className="mb-6">
+        ))}
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={addItem}
+        className="w-full mb-6"
+      >
         + Add New Item
       </Button>
 
-      <div className="flex justify-end gap-4">
+      {showSummary && (
+        <div className="text-xs text-brand-9 font-bold mb-6">
+          {Object.keys(errors).some((k) => !k.startsWith("items.")) && (
+            <p>- All fields must be added</p>
+          )}
+          {(errors.items || hasItemErrors) && <p>- An item must be added</p>}
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onClose}>
-          {invoice ? "Cancel" : "Discard"}
+          {isEditing ? "Cancel" : "Discard"}
         </Button>
+        {!isEditing && (
+          <Button type="button" variant="tertiary" onClick={handleSaveDraft}>
+            Save as Draft
+          </Button>
+        )}
         <Button type="submit">
-          {invoice ? "Save Changes" : "Save & Send"}
+          {isEditing ? "Save Changes" : "Save & Send"}
         </Button>
       </div>
     </form>
