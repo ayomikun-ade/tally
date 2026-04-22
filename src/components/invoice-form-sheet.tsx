@@ -19,7 +19,8 @@ export function InvoiceFormSheet({
       <SheetContent
         side="left"
         showCloseButton={false}
-        className="p-0 gap-0 border-none w-full sm:max-w-xl md:max-w-[720px] md:left-25 md:rounded-r-[20px] bg-background overflow-y-auto scrollbar-brand"
+        overlayClassName="top-20 md:top-0 md:left-25"
+        className="p-0 gap-0 border-none w-full sm:max-w-xl md:max-w-180 top-20 md:top-0 md:left-25 h-[calc(100vh-5rem)] md:h-full md:rounded-r-4xl bg-background overflow-y-auto scrollbar-brand"
       >
         <SheetTitle className="sr-only">
           {invoice ? `Edit invoice #${invoice.invoiceId}` : "New invoice"}

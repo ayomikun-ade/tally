@@ -18,17 +18,17 @@ export default function InvoiceDetailPage() {
     <section className="flex max-md:flex-col min-h-screen">
       <AppSidebar />
       {invoice === undefined ? null : invoice === null ? (
-        <div className="flex flex-col items-center justify-center grow gap-4 p-8">
-          <h2 className="text-2xl font-bold text-black dark:text-white">
+        <main className="flex flex-col items-center justify-center grow gap-4 p-8">
+          <h1 className="text-2xl font-bold text-black dark:text-white">
             Invoice not found
-          </h2>
+          </h1>
           <Link
             href="/invoices"
             className="text-brand-1 font-bold hover:underline"
           >
             Back to invoices
           </Link>
-        </div>
+        </main>
       ) : (
         <InvoiceDetail invoice={invoice as Invoice} />
       )}

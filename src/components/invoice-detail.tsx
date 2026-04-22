@@ -95,10 +95,10 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
   };
 
   return (
-    <div className="flex flex-col px-6 md:px-12 py-8 md:py-16 max-w-182.5 w-full mx-auto pb-32 md:pb-16">
+    <main className="flex flex-col px-6 md:px-12 py-8 md:py-16 max-w-182.5 w-full mx-auto pb-32 md:pb-16">
       <Link
         href="/invoices"
-        className="inline-flex items-center gap-4 font-bold text-black dark:text-white hover:text-brand-6 dark:hover:text-brand-5 transition-colors mb-8 self-start"
+        className="inline-flex items-center gap-4 font-bold text-black dark:text-white hover:text-brand-6 dark:hover:text-brand-5 transition-colors mb-8 self-start rounded-md focus-visible:outline-2 focus-visible:outline-brand-1 focus-visible:outline-offset-4"
       >
         <ChevronLeft className="w-2.5 h-3 text-brand-1" strokeWidth={3} />
         Go back
@@ -214,7 +214,7 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
         </section>
       </article>
 
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-brand-3 p-6 flex justify-center gap-2 shadow-[0_-10px_10px_-10px_rgba(0,0,0,0.10)]">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-brand-3 p-4 flex flex-wrap justify-center gap-2 shadow-[0_-10px_10px_-10px_rgba(0,0,0,0.10)]">
         <Button variant="secondary" onClick={() => setIsEditing(true)}>
           Edit
         </Button>
@@ -254,6 +254,6 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </main>
   );
 }

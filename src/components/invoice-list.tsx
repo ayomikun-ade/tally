@@ -33,15 +33,15 @@ export function InvoiceList() {
   return (
     <section className="flex max-md:flex-col min-h-screen">
       <AppSidebar />
-      <div className="flex flex-col px-6 md:px-12 py-8 md:py-16 max-w-182.5 w-full mx-auto">
-        <header className="flex w-full justify-between items-center mb-8 md:mb-16">
-          <div>
+      <main className="flex flex-col px-6 md:px-12 py-8 md:py-16 max-w-182.5 w-full mx-auto">
+        <header className="flex w-full justify-between items-center gap-4 mb-8 md:mb-16">
+          <div className="min-w-0">
             <h1 className="text-2xl md:text-4xl font-bold text-black dark:text-white">
               Invoices
             </h1>
-            <p className="text-brand-6 dark:text-brand-5 mt-1">{countLabel}</p>
+            <p className="text-brand-6 dark:text-brand-5 mt-1 truncate">{countLabel}</p>
           </div>
-          <div className="flex gap-4 md:gap-10 items-center">
+          <div className="flex gap-4 md:gap-10 items-center shrink-0">
             <StatusFilter
               value={selectedStatuses}
               onChange={setSelectedStatuses}
@@ -63,13 +63,15 @@ export function InvoiceList() {
         {invoices === undefined ? null : invoices.length === 0 ? (
           <EmptyState filtered={isFiltered} />
         ) : (
-          <div className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-4 list-none">
             {invoices.map((invoice) => (
-              <InvoiceCard key={invoice._id} invoice={invoice as Invoice} />
+              <li key={invoice._id}>
+                <InvoiceCard invoice={invoice as Invoice} />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </main>
       <InvoiceFormSheet open={showForm} onOpenChange={setShowForm} />
     </section>
   );

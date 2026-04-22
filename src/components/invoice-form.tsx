@@ -80,7 +80,11 @@ function FieldLabel({
       >
         {children}
       </Label>
-      {error && <span className="text-xs text-brand-9">{error}</span>}
+      {error && (
+        <span id={`${htmlFor}-error`} className="text-xs text-brand-9">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
@@ -230,6 +234,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={value.street}
             onChange={(e) => setValue({ ...value, street: e.target.value })}
             aria-invalid={!!errors[`${prefix}.street`]}
+            aria-describedby={
+              errors[`${prefix}.street`] ? `${prefix}.street-error` : undefined
+            }
           />
         </div>
         <div>
@@ -244,6 +251,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={value.city}
             onChange={(e) => setValue({ ...value, city: e.target.value })}
             aria-invalid={!!errors[`${prefix}.city`]}
+            aria-describedby={
+              errors[`${prefix}.city`] ? `${prefix}.city-error` : undefined
+            }
           />
         </div>
         <div>
@@ -258,6 +268,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={value.postCode}
             onChange={(e) => setValue({ ...value, postCode: e.target.value })}
             aria-invalid={!!errors[`${prefix}.postCode`]}
+            aria-describedby={
+              errors[`${prefix}.postCode`] ? `${prefix}.postCode-error` : undefined
+            }
           />
         </div>
         <div>
@@ -272,6 +285,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={value.country}
             onChange={(e) => setValue({ ...value, country: e.target.value })}
             aria-invalid={!!errors[`${prefix}.country`]}
+            aria-describedby={
+              errors[`${prefix}.country`] ? `${prefix}.country-error` : undefined
+            }
           />
         </div>
       </div>
@@ -320,6 +336,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               aria-invalid={!!errors.clientName}
+              aria-describedby={errors.clientName ? "clientName-error" : undefined}
             />
           </div>
           <div>
@@ -332,6 +349,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
               aria-invalid={!!errors.clientEmail}
+              aria-describedby={errors.clientEmail ? "clientEmail-error" : undefined}
             />
           </div>
         </div>
@@ -350,6 +368,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={issueDate}
             onChange={(e) => setIssueDate(e.target.value)}
             aria-invalid={!!errors.issueDate}
+            aria-describedby={errors.issueDate ? "issueDate-error" : undefined}
           />
         </div>
         <div>
@@ -362,6 +381,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={paymentDue}
             onChange={(e) => setPaymentDue(e.target.value)}
             aria-invalid={!!errors.paymentDue}
+            aria-describedby={errors.paymentDue ? "paymentDue-error" : undefined}
           />
         </div>
         <div>
@@ -382,6 +402,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             aria-invalid={!!errors.description}
+            aria-describedby={errors.description ? "description-error" : undefined}
           />
         </div>
       </div>
@@ -391,9 +412,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
         {items.map((item, index) => (
           <div
             key={index}
-            className="grid grid-cols-[1fr_60px_100px_80px_auto] gap-4 items-end"
+            className="grid gap-4 items-end grid-cols-[1fr_1fr_1fr_auto] sm:grid-cols-[1fr_60px_100px_80px_auto]"
           >
-            <div>
+            <div className="col-span-full sm:col-span-1">
               <FieldLabel
                 htmlFor={`itemName-${index}`}
                 error={errors[`items.${index}.name`]}
@@ -474,7 +495,11 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
       </Button>
 
       {showSummary && (
-        <div className="text-xs text-brand-9 font-bold mb-6">
+        <div
+          role="alert"
+          aria-live="polite"
+          className="text-xs text-brand-9 font-bold mb-6"
+        >
           {Object.keys(errors).some((k) => !k.startsWith("items.")) && (
             <p>- All fields must be added</p>
           )}

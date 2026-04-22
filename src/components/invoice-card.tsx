@@ -29,7 +29,7 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
   return (
     <Link
       href={`/invoices/${invoice.invoiceId}`}
-      className="block w-full bg-white dark:bg-brand-3 rounded-lg shadow-[0_10px_10px_-10px_rgba(72,84,159,0.10)] hover:border-brand-1 border border-transparent transition-colors duration-200"
+      className="block w-full bg-white dark:bg-brand-3 rounded-lg shadow-[0_10px_10px_-10px_rgba(72,84,159,0.10)] hover:border-brand-1 border border-transparent transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-brand-1 focus-visible:outline-offset-2 focus-visible:rounded-lg"
     >
       <div className="hidden md:grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] items-center gap-8 p-6">
         <p className="font-bold text-black dark:text-white">
@@ -39,7 +39,9 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
         <p className="text-brand-7 dark:text-brand-5">
           {formatDueDate(invoice.paymentDue)}
         </p>
-        <p className="text-brand-6 dark:text-brand-5">{invoice.clientName}</p>
+        <p className="text-brand-6 dark:text-brand-5 truncate min-w-0">
+          {invoice.clientName}
+        </p>
         <p className="font-bold text-black dark:text-white text-right">
           {formatCurrency(invoice.total)}
         </p>
@@ -52,7 +54,7 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
           <span className="text-brand-7">#</span>
           {invoice.invoiceId}
         </p>
-        <p className="text-brand-6 dark:text-brand-5 text-right">
+        <p className="text-brand-6 dark:text-brand-5 text-right truncate min-w-0">
           {invoice.clientName}
         </p>
         <div className="flex flex-col gap-2">
