@@ -1,40 +1,73 @@
 import type { Invoice } from "./invoice-form";
-import { Button } from "./ui/button";
+import { StatusBadge } from "./status-badge";
+import { ChevronRight } from "lucide-react";
+
+function formatDueDate(isoDate: string) {
+  if (!isoDate) return "";
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return `Due ${date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })}`;
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+  }).format(amount);
+}
 
 interface InvoiceCardProps {
   invoice: Invoice;
-  onEdit: (invoice: Invoice) => void;
-  onDelete: (invoiceId: Invoice["_id"]) => void;
+  onSelect: (invoice: Invoice) => void;
 }
 
-export function InvoiceCard({ invoice, onEdit, onDelete }: InvoiceCardProps) {
+export function InvoiceCard({ invoice, onSelect }: InvoiceCardProps) {
   return (
-    <div className="flex flex-col md:flex-row items-center justify-between bg-white dark:bg-brand-3 p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200">
-      <div className="grow text-black dark:text-white">
-        <p className="text-brand-6 font-bold">#{invoice.invoiceId}</p>
-        <h2 className="text-xl font-semibold">{invoice.clientName}</h2>
-        <p className="text-brand-6">Due: {invoice.paymentDue}</p>
-        <p className="text-brand-6">Total: £{invoice.total.toFixed(2)}</p>
-        <p
-          className={`font-bold ${
-            invoice.status === "paid"
-              ? "text-green-500"
-              : invoice.status === "pending"
-                ? "text-orange-500"
-                : "text-gray-500"
-          }`}
-        >
-          Status: {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+    <button
+      type="button"
+      onClick={() => onSelect(invoice)}
+      className="w-full bg-white dark:bg-brand-3 rounded-lg shadow-[0_10px_10px_-10px_rgba(72,84,159,0.10)] hover:border-brand-1 border border-transparent transition-colors duration-200 text-left"
+    >
+      <div className="hidden md:grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] items-center gap-8 p-6">
+        <p className="font-bold text-black dark:text-white">
+          <span className="text-brand-7">#</span>
+          {invoice.invoiceId}
         </p>
+        <p className="text-brand-7 dark:text-brand-5">
+          {formatDueDate(invoice.paymentDue)}
+        </p>
+        <p className="text-brand-6 dark:text-brand-5">{invoice.clientName}</p>
+        <p className="font-bold text-black dark:text-white text-right">
+          {formatCurrency(invoice.total)}
+        </p>
+        <StatusBadge status={invoice.status} />
+        <ChevronRight className="w-2.5 h-3 text-brand-1" />
       </div>
-      <div className="mt-4 md:mt-0 flex space-x-2">
-        <Button variant="secondary" onClick={() => onEdit(invoice)}>
-          Edit
-        </Button>
-        <Button variant="destructive" onClick={() => onDelete(invoice._id)}>
-          Delete
-        </Button>
+
+      <div className="md:hidden grid grid-cols-2 gap-y-6 p-6">
+        <p className="font-bold text-black dark:text-white">
+          <span className="text-brand-7">#</span>
+          {invoice.invoiceId}
+        </p>
+        <p className="text-brand-6 dark:text-brand-5 text-right">
+          {invoice.clientName}
+        </p>
+        <div className="flex flex-col gap-2">
+          <p className="text-brand-7 dark:text-brand-5">
+            {formatDueDate(invoice.paymentDue)}
+          </p>
+          <p className="font-bold text-black dark:text-white text-lg">
+            {formatCurrency(invoice.total)}
+          </p>
+        </div>
+        <div className="flex items-center justify-end">
+          <StatusBadge status={invoice.status} />
+        </div>
       </div>
-    </div>
+    </button>
   );
 }

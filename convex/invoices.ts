@@ -48,16 +48,14 @@ export const createInvoice = mutation({
 
 export const getInvoices = query({
   args: {
-    status: v.optional(invoiceStatus),
+    statuses: v.optional(v.array(invoiceStatus)),
   },
   handler: async (ctx, args) => {
-    const rows = args.status
-      ? await ctx.db
-          .query("invoices")
-          .withIndex("by_status", (q) => q.eq("status", args.status!))
-          .collect()
-      : await ctx.db.query("invoices").collect();
-    return rows.sort((a, b) => b.createdAt - a.createdAt);
+    const rows = await ctx.db.query("invoices").collect();
+    const filtered = args.statuses?.length
+      ? rows.filter((r) => args.statuses!.includes(r.status))
+      : rows;
+    return filtered.sort((a, b) => b.createdAt - a.createdAt);
   },
 });
 

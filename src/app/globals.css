@@ -56,6 +56,10 @@
   --color-brand-10: var(--brand-10);
   --color-brand-11: var(--brand-11);
   --color-brand-12: var(--brand-12);
+
+  --color-status-pending: var(--status-pending);
+  --color-status-paid: var(--status-paid);
+  --color-status-draft: var(--status-draft);
 }
 
 :root {
@@ -104,6 +108,10 @@
   --brand-10: #f79797;
   --brand-11: #f8f8fb;
   --brand-12: #141625;
+
+  --status-pending: #ff8f00;
+  --status-paid: #33d69f;
+  --status-draft: #373b53;
 }
 
 .dark {
@@ -151,6 +159,10 @@
   --brand-10: #f79797;
   --brand-11: #f8f8fb;
   --brand-12: #141625;
+
+  --status-pending: #ff8f00;
+  --status-paid: #33d69f;
+  --status-draft: #dfe3fa;
 }
 
 @layer base {
