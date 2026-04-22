@@ -1,6 +1,7 @@
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { Invoice } from "./invoice-form";
 import { StatusBadge } from "./status-badge";
-import { ChevronRight } from "lucide-react";
 
 function formatDueDate(isoDate: string) {
   if (!isoDate) return "";
@@ -22,15 +23,13 @@ function formatCurrency(amount: number) {
 
 interface InvoiceCardProps {
   invoice: Invoice;
-  onSelect: (invoice: Invoice) => void;
 }
 
-export function InvoiceCard({ invoice, onSelect }: InvoiceCardProps) {
+export function InvoiceCard({ invoice }: InvoiceCardProps) {
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(invoice)}
-      className="w-full bg-white dark:bg-brand-3 rounded-lg shadow-[0_10px_10px_-10px_rgba(72,84,159,0.10)] hover:border-brand-1 border border-transparent transition-colors duration-200 text-left"
+    <Link
+      href={`/invoices/${invoice.invoiceId}`}
+      className="block w-full bg-white dark:bg-brand-3 rounded-lg shadow-[0_10px_10px_-10px_rgba(72,84,159,0.10)] hover:border-brand-1 border border-transparent transition-colors duration-200"
     >
       <div className="hidden md:grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] items-center gap-8 p-6">
         <p className="font-bold text-black dark:text-white">
@@ -68,6 +67,6 @@ export function InvoiceCard({ invoice, onSelect }: InvoiceCardProps) {
           <StatusBadge status={invoice.status} />
         </div>
       </div>
-    </button>
+    </Link>
   );
 }

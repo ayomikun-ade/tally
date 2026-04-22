@@ -19,27 +19,9 @@ export function InvoiceList() {
   });
 
   const [showForm, setShowForm] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | undefined>(
-    undefined
-  );
-
-  const handleCreateNew = () => {
-    setSelectedInvoice(undefined);
-    setShowForm(true);
-  };
-
-  const handleSelectInvoice = (invoice: Invoice) => {
-    setSelectedInvoice(invoice);
-    setShowForm(true);
-  };
-
-  const handleCloseForm = () => {
-    setShowForm(false);
-    setSelectedInvoice(undefined);
-  };
 
   if (showForm) {
-    return <InvoiceForm invoice={selectedInvoice} onClose={handleCloseForm} />;
+    return <InvoiceForm onClose={() => setShowForm(false)} />;
   }
 
   const count = invoices?.length ?? 0;
@@ -67,8 +49,14 @@ export function InvoiceList() {
               value={selectedStatuses}
               onChange={setSelectedStatuses}
             />
-            <Button onClick={handleCreateNew}>
-              <Plus className="bg-white text-brand-1 rounded-full w-8 h-8 p-2" />
+            <Button
+              onClick={() => setShowForm(true)}
+              className="gap-4 pl-2! pr-4! md:pr-5!"
+            >
+              <Plus
+                className="bg-white text-brand-1 rounded-full size-8 p-1.5"
+                strokeWidth={3}
+              />
               <span className="md:hidden">New</span>
               <span className="hidden md:inline">New Invoice</span>
             </Button>
@@ -80,11 +68,7 @@ export function InvoiceList() {
         ) : (
           <div className="flex flex-col gap-4">
             {invoices.map((invoice) => (
-              <InvoiceCard
-                key={invoice._id}
-                invoice={invoice as Invoice}
-                onSelect={handleSelectInvoice}
-              />
+              <InvoiceCard key={invoice._id} invoice={invoice as Invoice} />
             ))}
           </div>
         )}

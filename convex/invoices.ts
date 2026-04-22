@@ -66,6 +66,23 @@ export const getInvoiceById = query({
   },
 });
 
+export const getInvoiceByInvoiceId = query({
+  args: { invoiceId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("invoices")
+      .withIndex("by_invoice_id", (q) => q.eq("invoiceId", args.invoiceId))
+      .unique();
+  },
+});
+
+export const markAsPaid = mutation({
+  args: { invoiceId: v.id("invoices") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.invoiceId, { status: "paid" });
+  },
+});
+
 export const updateInvoice = mutation({
   args: { invoiceId: v.id("invoices"), updatedFields: invoicePayload },
   handler: async (ctx, args) => {
