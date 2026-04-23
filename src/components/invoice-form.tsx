@@ -71,19 +71,25 @@ function FieldLabel({
   htmlFor,
   children,
   error,
+  srOnlyFromSm,
 }: {
   htmlFor: string;
   children: React.ReactNode;
   error?: string;
+  srOnlyFromSm?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between mb-2">
+    <div
+      className={
+        srOnlyFromSm
+          ? "flex items-center justify-between mb-2 sm:sr-only"
+          : "flex items-center justify-between mb-2"
+      }
+    >
       <Label
         htmlFor={htmlFor}
         className={
-          error
-            ? "text-brand-9"
-            : "text-brand-7 dark:text-brand-5 font-medium"
+          error ? "text-brand-9" : "text-brand-7 dark:text-brand-5 font-medium"
         }
       >
         {children}
@@ -104,23 +110,23 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
   const [clientName, setClientName] = useState(invoice?.clientName ?? "");
   const [clientEmail, setClientEmail] = useState(invoice?.clientEmail ?? "");
   const [senderAddress, setSenderAddress] = useState<Address>(
-    invoice?.senderAddress ?? emptyAddress
+    invoice?.senderAddress ?? emptyAddress,
   );
   const [clientAddress, setClientAddress] = useState<Address>(
-    invoice?.clientAddress ?? emptyAddress
+    invoice?.clientAddress ?? emptyAddress,
   );
   const [issueDate, setIssueDate] = useState(invoice?.issueDate ?? "");
   const [paymentDue, setPaymentDue] = useState(invoice?.paymentDue ?? "");
   const [paymentTerms, setPaymentTerms] = useState(invoice?.paymentTerms ?? 30);
   const [description, setDescription] = useState(invoice?.description ?? "");
   const [items, setItems] = useState<InvoiceItem[]>(
-    invoice?.items ?? [{ name: "", quantity: 1, price: 0, total: 0 }]
+    invoice?.items ?? [{ name: "", quantity: 1, price: 0, total: 0 }],
   );
   const [errors, setErrors] = useState<Errors>({});
 
   const total = useMemo(
     () => items.reduce((sum, item) => sum + item.total, 0),
-    [items]
+    [items],
   );
 
   const isEditingDraft = invoice?.status === "draft";
@@ -129,7 +135,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
   const handleItemChange = (
     index: number,
     field: keyof InvoiceItem,
-    value: string | number
+    value: string | number,
   ) => {
     const newItems = [...items];
     const item = { ...newItems[index], [field]: value };
@@ -149,14 +155,20 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
     if (!clientName.trim()) e.clientName = "can't be empty";
     if (!clientEmail.trim()) e.clientEmail = "can't be empty";
     else if (!emailRegex.test(clientEmail)) e.clientEmail = "invalid email";
-    if (!senderAddress.street.trim()) e["senderAddress.street"] = "can't be empty";
+    if (!senderAddress.street.trim())
+      e["senderAddress.street"] = "can't be empty";
     if (!senderAddress.city.trim()) e["senderAddress.city"] = "can't be empty";
-    if (!senderAddress.postCode.trim()) e["senderAddress.postCode"] = "can't be empty";
-    if (!senderAddress.country.trim()) e["senderAddress.country"] = "can't be empty";
-    if (!clientAddress.street.trim()) e["clientAddress.street"] = "can't be empty";
+    if (!senderAddress.postCode.trim())
+      e["senderAddress.postCode"] = "can't be empty";
+    if (!senderAddress.country.trim())
+      e["senderAddress.country"] = "can't be empty";
+    if (!clientAddress.street.trim())
+      e["clientAddress.street"] = "can't be empty";
     if (!clientAddress.city.trim()) e["clientAddress.city"] = "can't be empty";
-    if (!clientAddress.postCode.trim()) e["clientAddress.postCode"] = "can't be empty";
-    if (!clientAddress.country.trim()) e["clientAddress.country"] = "can't be empty";
+    if (!clientAddress.postCode.trim())
+      e["clientAddress.postCode"] = "can't be empty";
+    if (!clientAddress.country.trim())
+      e["clientAddress.country"] = "can't be empty";
     if (!issueDate) e.issueDate = "can't be empty";
     if (!paymentDue) e.paymentDue = "can't be empty";
     if (!description.trim()) e.description = "can't be empty";
@@ -192,9 +204,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
         toast.success("Invoice updated");
       } else {
         await createInvoice(payload);
-        toast.success(
-          status === "draft" ? "Draft saved" : "Invoice sent"
-        );
+        toast.success(status === "draft" ? "Draft saved" : "Invoice sent");
       }
       onClose();
     } catch (error) {
@@ -225,7 +235,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
     title: string,
     value: Address,
     setValue: (v: Address) => void,
-    prefix: "senderAddress" | "clientAddress"
+    prefix: "senderAddress" | "clientAddress",
   ) => (
     <fieldset className="mb-6">
       <legend className="text-brand-1 font-bold mb-4">{title}</legend>
@@ -277,7 +287,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             onChange={(e) => setValue({ ...value, postCode: e.target.value })}
             aria-invalid={!!errors[`${prefix}.postCode`]}
             aria-describedby={
-              errors[`${prefix}.postCode`] ? `${prefix}.postCode-error` : undefined
+              errors[`${prefix}.postCode`]
+                ? `${prefix}.postCode-error`
+                : undefined
             }
           />
         </div>
@@ -294,7 +306,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             onChange={(e) => setValue({ ...value, country: e.target.value })}
             aria-invalid={!!errors[`${prefix}.country`]}
             aria-describedby={
-              errors[`${prefix}.country`] ? `${prefix}.country-error` : undefined
+              errors[`${prefix}.country`]
+                ? `${prefix}.country-error`
+                : undefined
             }
           />
         </div>
@@ -303,12 +317,11 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
   );
 
   const hasItemErrors = items.some((_, i) =>
-    ["name", "quantity", "price"].some((k) => errors[`items.${i}.${k}`])
+    ["name", "quantity", "price"].some((k) => errors[`items.${i}.${k}`]),
   );
   const showSummary =
     Object.keys(errors).length > 0 &&
-    (hasItemErrors ||
-      Object.keys(errors).some((k) => !k.startsWith("items.")));
+    (hasItemErrors || Object.keys(errors).some((k) => !k.startsWith("items.")));
 
   return (
     <form
@@ -330,7 +343,12 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
         )}
       </h2>
 
-      {renderAddress("Bill From", senderAddress, setSenderAddress, "senderAddress")}
+      {renderAddress(
+        "Bill From",
+        senderAddress,
+        setSenderAddress,
+        "senderAddress",
+      )}
 
       <fieldset className="mb-6">
         <legend className="text-brand-1 font-bold mb-4">Bill To</legend>
@@ -344,7 +362,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               aria-invalid={!!errors.clientName}
-              aria-describedby={errors.clientName ? "clientName-error" : undefined}
+              aria-describedby={
+                errors.clientName ? "clientName-error" : undefined
+              }
             />
           </div>
           <div>
@@ -357,13 +377,20 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
               aria-invalid={!!errors.clientEmail}
-              aria-describedby={errors.clientEmail ? "clientEmail-error" : undefined}
+              aria-describedby={
+                errors.clientEmail ? "clientEmail-error" : undefined
+              }
             />
           </div>
         </div>
       </fieldset>
 
-      {renderAddress("Client Address", clientAddress, setClientAddress, "clientAddress")}
+      {renderAddress(
+        "Client Address",
+        clientAddress,
+        setClientAddress,
+        "clientAddress",
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div>
@@ -387,7 +414,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={paymentDue}
             onChange={setPaymentDue}
             aria-invalid={!!errors.paymentDue}
-            aria-describedby={errors.paymentDue ? "paymentDue-error" : undefined}
+            aria-describedby={
+              errors.paymentDue ? "paymentDue-error" : undefined
+            }
           />
         </div>
         <div>
@@ -416,12 +445,26 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             aria-invalid={!!errors.description}
-            aria-describedby={errors.description ? "description-error" : undefined}
+            aria-describedby={
+              errors.description ? "description-error" : undefined
+            }
           />
         </div>
       </div>
 
       <h3 className="text-xl font-bold mb-4 text-brand-6">Item List</h3>
+
+      <div
+        aria-hidden
+        className="hidden sm:grid gap-4 grid-cols-[1fr_60px_100px_80px_auto] mb-4 text-brand-7 dark:text-brand-5 font-medium text-xs"
+      >
+        <span>Item Name</span>
+        <span className="text-left">Qty.</span>
+        <span className="text-left">Price</span>
+        <span className="text-center">Total</span>
+        <span className="w-4" />
+      </div>
+
       <div className="flex flex-col gap-6 mb-6">
         {items.map((item, index) => (
           <div
@@ -432,6 +475,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               <FieldLabel
                 htmlFor={`itemName-${index}`}
                 error={errors[`items.${index}.name`]}
+                srOnlyFromSm
               >
                 Item Name
               </FieldLabel>
@@ -445,7 +489,9 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`itemQuantity-${index}`}>Qty.</FieldLabel>
+              <FieldLabel htmlFor={`itemQuantity-${index}`} srOnlyFromSm>
+                Qty.
+              </FieldLabel>
               <Input
                 id={`itemQuantity-${index}`}
                 type="number"
@@ -455,14 +501,17 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
                   handleItemChange(
                     index,
                     "quantity",
-                    parseFloat(e.target.value) || 0
+                    parseFloat(e.target.value) || 0,
                   )
                 }
                 aria-invalid={!!errors[`items.${index}.quantity`]}
+                className="px-2 text-center"
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`itemPrice-${index}`}>Price</FieldLabel>
+              <FieldLabel htmlFor={`itemPrice-${index}`} srOnlyFromSm>
+                Price
+              </FieldLabel>
               <Input
                 id={`itemPrice-${index}`}
                 type="number"
@@ -473,17 +522,20 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
                   handleItemChange(
                     index,
                     "price",
-                    parseFloat(e.target.value) || 0
+                    parseFloat(e.target.value) || 0,
                   )
                 }
                 aria-invalid={!!errors[`items.${index}.price`]}
+                className="px-3 text-right"
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`itemTotal-${index}`}>Total</FieldLabel>
+              <FieldLabel htmlFor={`itemTotal-${index}`} srOnlyFromSm>
+                Total
+              </FieldLabel>
               <p
                 id={`itemTotal-${index}`}
-                className="h-9 flex items-center text-brand-6 dark:text-brand-5 font-bold"
+                className="h-12 flex items-center justify-end text-brand-6 dark:text-brand-5 font-bold"
               >
                 {item.total.toFixed(2)}
               </p>
@@ -492,7 +544,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
               type="button"
               onClick={() => removeItem(index)}
               aria-label={`Remove ${item.name || "item"}`}
-              className="h-9 flex items-center justify-center text-brand-6 hover:text-brand-9 transition-colors"
+              className="h-12 flex items-center justify-center text-brand-6 hover:text-brand-9 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
             </button>

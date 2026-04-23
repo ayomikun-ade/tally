@@ -64,8 +64,10 @@ export function DatePicker({
             "bg-white dark:bg-brand-3",
             "border border-brand-5 dark:border-brand-3",
             "text-black dark:text-white",
-            "hover:border-brand-1 focus-visible:border-brand-1 data-[state=open]:border-brand-1",
-            "aria-invalid:border-brand-9",
+            "hover:border-brand-1 dark:hover:border-brand-1",
+            "focus-visible:border-brand-1 dark:focus-visible:border-brand-1",
+            "data-[state=open]:border-brand-1 dark:data-[state=open]:border-brand-1",
+            "aria-invalid:border-brand-9 dark:aria-invalid:border-brand-9",
             "disabled:cursor-not-allowed disabled:opacity-50"
           )}
         >

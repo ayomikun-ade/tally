@@ -12,9 +12,11 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         "bg-white dark:bg-brand-3",
         "border border-brand-5 dark:border-brand-3",
         "text-black dark:text-white placeholder:text-brand-6/60 placeholder:font-normal",
-        "hover:border-brand-1 focus-visible:border-brand-1",
+        "hover:border-brand-1 dark:hover:border-brand-1",
+        "focus-visible:border-brand-1 dark:focus-visible:border-brand-1",
         "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
-        "aria-invalid:border-brand-9 aria-invalid:focus-visible:border-brand-9",
+        "aria-invalid:border-brand-9 dark:aria-invalid:border-brand-9",
+        "aria-invalid:focus-visible:border-brand-9 dark:aria-invalid:focus-visible:border-brand-9",
         className
       )}
       {...props}

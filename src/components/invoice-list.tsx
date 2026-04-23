@@ -11,6 +11,7 @@ import AppSidebar from "./sidebar";
 import { Plus } from "lucide-react";
 import { StatusFilter } from "./status-filter";
 import { EmptyState } from "./empty-state";
+import { InvoiceListSkeleton } from "./invoice-list-skeleton";
 
 export function InvoiceList() {
   const [selectedStatuses, setSelectedStatuses] = useState<InvoiceStatus[]>([]);
@@ -60,7 +61,9 @@ export function InvoiceList() {
           </div>
         </header>
 
-        {invoices === undefined ? null : invoices.length === 0 ? (
+        {invoices === undefined ? (
+          <InvoiceListSkeleton />
+        ) : invoices.length === 0 ? (
           <EmptyState filtered={isFiltered} />
         ) : (
           <ul className="flex flex-col gap-4 list-none">

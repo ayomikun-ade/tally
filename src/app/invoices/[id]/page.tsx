@@ -6,6 +6,7 @@ import Link from "next/link";
 import { api } from "../../../../convex/_generated/api";
 import AppSidebar from "@/components/sidebar";
 import { InvoiceDetail } from "@/components/invoice-detail";
+import { InvoiceDetailSkeleton } from "@/components/invoice-detail-skeleton";
 import type { Invoice } from "@/components/invoice-form";
 
 export default function InvoiceDetailPage() {
@@ -17,7 +18,9 @@ export default function InvoiceDetailPage() {
   return (
     <section className="flex max-md:flex-col min-h-screen">
       <AppSidebar />
-      {invoice === undefined ? null : invoice === null ? (
+      {invoice === undefined ? (
+        <InvoiceDetailSkeleton />
+      ) : invoice === null ? (
         <main className="flex flex-col items-center justify-center grow gap-4 p-8">
           <h1 className="text-2xl font-bold text-black dark:text-white">
             Invoice not found
