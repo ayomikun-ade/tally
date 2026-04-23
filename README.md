@@ -2,7 +2,7 @@
 
 A full-stack invoice management app.
 
-Live: [Tally](https://tally.vercel.app/)
+Live: [Tally](https://tallyyy.vercel.app/)
 
 ## Features
 
