@@ -6,6 +6,14 @@ import { api } from "../../convex/_generated/api";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
+import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Trash2 } from "lucide-react";
@@ -362,11 +370,10 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
           <FieldLabel htmlFor="issueDate" error={errors.issueDate}>
             Invoice Date
           </FieldLabel>
-          <Input
+          <DatePicker
             id="issueDate"
-            type="date"
             value={issueDate}
-            onChange={(e) => setIssueDate(e.target.value)}
+            onChange={setIssueDate}
             aria-invalid={!!errors.issueDate}
             aria-describedby={errors.issueDate ? "issueDate-error" : undefined}
           />
@@ -375,23 +382,30 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
           <FieldLabel htmlFor="paymentDue" error={errors.paymentDue}>
             Payment Due
           </FieldLabel>
-          <Input
+          <DatePicker
             id="paymentDue"
-            type="date"
             value={paymentDue}
-            onChange={(e) => setPaymentDue(e.target.value)}
+            onChange={setPaymentDue}
             aria-invalid={!!errors.paymentDue}
             aria-describedby={errors.paymentDue ? "paymentDue-error" : undefined}
           />
         </div>
         <div>
-          <FieldLabel htmlFor="paymentTerms">Payment Terms (Days)</FieldLabel>
-          <Input
-            id="paymentTerms"
-            type="number"
-            value={paymentTerms}
-            onChange={(e) => setPaymentTerms(parseInt(e.target.value) || 0)}
-          />
+          <FieldLabel htmlFor="paymentTerms">Payment Terms</FieldLabel>
+          <Select
+            value={String(paymentTerms)}
+            onValueChange={(v) => setPaymentTerms(parseInt(v))}
+          >
+            <SelectTrigger id="paymentTerms">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">Net 1 Day</SelectItem>
+              <SelectItem value="7">Net 7 Days</SelectItem>
+              <SelectItem value="14">Net 14 Days</SelectItem>
+              <SelectItem value="30">Net 30 Days</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="md:col-span-2">
           <FieldLabel htmlFor="description" error={errors.description}>
@@ -507,18 +521,30 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onClose}>
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onClose}
+          className="px-4 md:px-6"
+        >
           {isEditing ? "Cancel" : "Discard"}
         </Button>
-        {!isEditing && (
-          <Button type="button" variant="tertiary" onClick={handleSaveDraft}>
-            Save as Draft
+        <div className="flex items-center gap-2">
+          {!isEditing && (
+            <Button
+              type="button"
+              variant="tertiary"
+              onClick={handleSaveDraft}
+              className="px-4 md:px-6"
+            >
+              Save as Draft
+            </Button>
+          )}
+          <Button type="submit" className="px-4 md:px-6">
+            {isEditing ? "Save Changes" : "Save & Send"}
           </Button>
-        )}
-        <Button type="submit">
-          {isEditing ? "Save Changes" : "Save & Send"}
-        </Button>
+        </div>
       </div>
     </form>
   );
