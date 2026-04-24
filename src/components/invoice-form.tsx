@@ -60,6 +60,17 @@ const emptyAddress: Address = {
 };
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function addDays(isoDate: string, days: number): string {
+  if (!isoDate) return "";
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return "";
+  d.setDate(d.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 type Errors = Record<string, string>;
 
 interface InvoiceFormProps {
@@ -116,7 +127,6 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
     invoice?.clientAddress ?? emptyAddress,
   );
   const [issueDate, setIssueDate] = useState(invoice?.issueDate ?? "");
-  const [paymentDue, setPaymentDue] = useState(invoice?.paymentDue ?? "");
   const [paymentTerms, setPaymentTerms] = useState(invoice?.paymentTerms ?? 30);
   const [description, setDescription] = useState(invoice?.description ?? "");
   const [items, setItems] = useState<InvoiceItem[]>(
@@ -170,7 +180,6 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
     if (!clientAddress.country.trim())
       e["clientAddress.country"] = "can't be empty";
     if (!issueDate) e.issueDate = "can't be empty";
-    if (!paymentDue) e.paymentDue = "can't be empty";
     if (!description.trim()) e.description = "can't be empty";
     if (items.length === 0) e.items = "An item must be added";
     items.forEach((item, i) => {
@@ -188,7 +197,7 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
       senderAddress,
       clientAddress,
       issueDate,
-      paymentDue,
+      paymentDue: addDays(issueDate, paymentTerms),
       paymentTerms,
       status,
       description,
@@ -403,20 +412,6 @@ export function InvoiceForm({ invoice, onClose }: InvoiceFormProps) {
             onChange={setIssueDate}
             aria-invalid={!!errors.issueDate}
             aria-describedby={errors.issueDate ? "issueDate-error" : undefined}
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="paymentDue" error={errors.paymentDue}>
-            Payment Due
-          </FieldLabel>
-          <DatePicker
-            id="paymentDue"
-            value={paymentDue}
-            onChange={setPaymentDue}
-            aria-invalid={!!errors.paymentDue}
-            aria-describedby={
-              errors.paymentDue ? "paymentDue-error" : undefined
-            }
           />
         </div>
         <div>
